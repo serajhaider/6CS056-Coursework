@@ -44,3 +44,18 @@ Route::middleware(['auth', 'verified', 'can:studio'])->prefix('studio')->group(f
         Route::resource('records', StudioController::class);
     });
 });
+
+use App\Http\Controllers\BookingController;
+
+Route::get('/shoots/{package:slug}/slots', [BookingController::class, 'slots'])->middleware('throttle:60,1')->name('slots');
+Route::middleware(['auth', 'verified'])->controller(BookingController::class)->group(function () {
+    Route::get('/bookings', 'index')->name('bookings');
+    Route::get('/bookings/{booking}', 'show')->name('bookings.show');
+    Route::patch('/bookings/{booking}', 'decide')->name('bookings.decide');
+    Route::prefix('shoots/{package:slug}/book')->middleware('can:customer')->group(function () {
+        Route::get('/', 'create')->name('book');
+        Route::post('/review', 'review')->name('book.review');
+        Route::post('/', 'store')->name('book.store');
+        Route::post('/discard', 'discard')->name('book.discard');
+    });
+});

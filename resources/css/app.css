@@ -786,3 +786,7 @@ details[open] .panel {
 .studio-head .eyebrow{color:var(--gold);margin-bottom:12px}
 dt{color:#506259;flex:none}
 dd{text-align:right}
+
+.time-choice{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:13px;padding:10px;gap:8px;margin:6px 6px 0 0;background:white;cursor:pointer}
+.time-choice:has(:checked){border-color:var(--pine);background:var(--mint)}
+.time-choice input{margin:0}
