@@ -22,8 +22,8 @@
                 </details>
                 <select aria-label="Sort by" class="sort" name="sort">
                     <option value="">Sort by</option>
-                    <option value="low" @selected(request('sort')==='low' )>Price, low to high</option>
-                    <option value="high" @selected(request('sort')==='high' )>Price, high to low</option>
+                    <option value="low" @selected(request('sort')==='low' )>Lowest price</option>
+                    <option value="high" @selected(request('sort')==='high' )>Highest price</option>
                 </select>
                 <a class="link" href="{{ route('explore') }}">Clear filters</a>
                 <noscript><button>Apply</button></noscript>

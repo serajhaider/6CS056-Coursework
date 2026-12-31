@@ -30,8 +30,9 @@ class StudioTest extends TestCase
             $this->get($path)->assertOk();
             $this->get("$path/create")->assertOk();
             if ($section !== 'walks') {
-                $this->get("$path/1")->assertOk();
-                $this->get("$path/1/edit")->assertOk();
+                $id = \App\Services\StudioRecords::SECTIONS[$section]::firstOrFail()->id;
+                $this->get("$path/$id")->assertOk();
+                $this->get("$path/$id/edit")->assertOk();
             }
         }
     }
@@ -85,6 +86,6 @@ class StudioTest extends TestCase
             $this->post('/studio/slots/records', ['start' => "2027-01-02T$a:00", 'end' => "2027-01-02T$b:00", 'package_id' => null, 'status' => 'open'])->assertSessionHasNoErrors();
         }
         $this->post('/studio/slots/records', ['start' => '2027-01-02T08:30', 'end' => '2027-01-02T10:00', 'package_id' => null, 'status' => 'open'])->assertSessionHasErrors('start');
-        $this->assertDatabaseCount('availability_slots',2);
+        $this->assertDatabaseCount('availability_slots', 2);
     }
 }

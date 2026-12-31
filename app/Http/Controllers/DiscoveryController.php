@@ -71,6 +71,6 @@ class DiscoveryController extends Controller
     {
         abort_unless(($photo->package->active || auth()->user()?->isStudio()) && preg_match('~^portfolio/[a-f0-9-]+\.webp$~', $photo->path) && Storage::disk('local')->exists($photo->path), 404);
 
-        return Storage::disk('local')->response($photo->path,null,['Content-Type' => 'image/webp', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk('local')->response($photo->path, null, ['Content-Type' => 'image/webp', 'X-Content-Type-Options' => 'nosniff']);
     }
 }

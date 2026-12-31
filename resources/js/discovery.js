@@ -63,7 +63,7 @@ if (form) {
         if(explore||query.value.trim()) timer=setTimeout(()=>load(buildUrl(),true,true),260)
     })
     document.addEventListener('click',e=>{if(!e.target.closest('.search'))suggestions.hidden=true})
-    form.addEventListener('keydown',e=>{if(e.key==='Escape'){suggestions.hidden=true;if(panel)panel.open=false;query.focus()}})
+    form.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();suggestions.hidden=true;if(panel)panel.open=false;query.focus()}})
     if(explore){
         form.onsubmit=e=>{e.preventDefault();panel.open=false;load(buildUrl())}
         form.onchange=e=>{if(e.target!==query)load(buildUrl())}

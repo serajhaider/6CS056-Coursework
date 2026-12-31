@@ -41,6 +41,6 @@ class Calendar
 
     public function slots(Package $p, ?string $date = null): Builder
     {
-        return $this->openings($date,$p)->orderBy('start');
+        return $this->openings($date, $p)->orderBy('start');
     }
 }

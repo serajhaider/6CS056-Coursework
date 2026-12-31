@@ -70,6 +70,6 @@ class StudioController extends Controller
     {
         $this->records->delete(auth()->user(), $section, $record);
 
-        return to_route('records.index',$section)->with('status','Record deleted.');
+        return to_route('records.index', $section)->with('status', 'Record deleted.');
     }
 }

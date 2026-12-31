@@ -66,3 +66,14 @@ Route::get('/places', [PlaceController::class, 'index'])->name('places.index');
 Route::get('/places/{location}', [PlaceController::class, 'show'])->name('places.show');
 Route::get('/places/{location}/forecast', [PlaceController::class, 'forecast'])->middleware('throttle:30,1')->name('places.forecast');
 Route::get('/studio/geocode', [PlaceController::class, 'geocode'])->middleware(['auth', 'verified', 'can:studio', 'throttle:12,1'])->name('geocode');
+
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\WalkController;
+
+Route::middleware(['auth', 'verified', 'can:customer'])->group(function () {
+    Route::post('/walks/{walk}', [WalkController::class, 'register'])->name('walks.register');
+    Route::delete('/walks/{walk}', [WalkController::class, 'withdraw'])->name('walks.withdraw');
+    Route::post('/bookings/{booking}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::resource('reviews', ReviewController::class)->only(['update', 'destroy']);
+});
+Route::post('/reviews/{review}/moderate', [ReviewController::class, 'moderate'])->middleware(['auth', 'verified', 'can:studio'])->name('reviews.moderate');

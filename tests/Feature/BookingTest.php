@@ -84,6 +84,6 @@ class BookingTest extends TestCase
         $draft = session('requestDraft');
         Package::whereSlug('kathmandu-heritage-walk')->update(['price' => 12345]);
         $this->postJson(self::PATH, ['token' => $draft['token']])->assertConflict();
-        $this->assertDatabaseCount('bookings',0);
+        $this->assertDatabaseCount('bookings', 0);
     }
 }

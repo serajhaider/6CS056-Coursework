@@ -42,6 +42,6 @@ class PlaceController extends Controller
             return view('places.report', compact('report', 'location'));
         }
 
-        return $report ? response()->json($report) : response()->json(['message' => 'Forecast unavailable. Try again later.'],503);
+        return $report ? response()->json($report) : response()->json(['message' => 'Forecast unavailable. Try again later.'], 503);
     }
 }
