@@ -7,3 +7,31 @@ Route::get('/', [DiscoveryController::class, 'home'])->name('home');
 Route::get('/explore', [DiscoveryController::class, 'index'])->name('explore');
 Route::get('/shoots/{package:slug}', [DiscoveryController::class, 'show'])->name('package');
 Route::get('/photos/{photo}', [DiscoveryController::class, 'image'])->name('photo');
+
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AuthController;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'login'])->name('login');
+    Route::get('/email/{mode}', fn (string $mode) => view('auth', compact('mode')))->whereIn('mode', ['register', 'signin', 'code'])->name('email');
+    Route::post('/email/{mode}', [AuthController::class, 'submit'])->whereIn('mode', ['register', 'signin', 'code'])->middleware('throttle:8,1')->name('authenticate');
+    Route::view('/verify', 'auth', ['mode' => 'verify'])->name('verification.notice');
+    Route::post('/verify', [AuthController::class, 'verify'])->middleware('throttle:10,1')->name('verify');
+    Route::post('/resend', [AuthController::class, 'resend'])->middleware('throttle:4,5')->name('resend');
+    Route::view('/forgot', 'auth', ['mode' => 'forgot'])->name('password.request');
+    Route::post('/forgot', [AuthController::class, 'forgot'])->middleware('throttle:4,5')->name('password.email');
+    Route::get('/reset/{token}', fn (string $token) => view('auth', compact('token') + ['mode' => 'reset']))->name('password.reset');
+    Route::post('/reset', [AuthController::class, 'reset'])->middleware('throttle:6,1')->name('password.update');
+});
+Route::post('/google', [AuthController::class, 'google'])->middleware('throttle:10,1')->name('google');
+Route::get('/google/callback', [AuthController::class, 'callback'])->name('google.callback');
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::view('/account', 'account')->name('account');
+    Route::patch('/account', [AccountController::class, 'update'])->name('profile');
+    Route::view('/sign-out', 'sign-out')->name('signout');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::middleware('can:customer')->group(function () {
+        Route::get('/saved', [AccountController::class, 'saved'])->name('saved');
+        Route::post('/saved/{kind}/{id}', [AccountController::class, 'toggle'])->whereIn('kind', ['shoots', 'places'])->whereNumber('id')->name('save');
+    });
+});
