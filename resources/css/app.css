@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'maplibre-gl/dist/maplibre-gl.css';
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource-variable/fraunces';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -237,7 +238,7 @@ button:disabled {
 .front .brand,
 .access .brand,
 .hero,
-.feature a {
+.feature>a:first-child {
     color: white
 }
 
@@ -391,7 +392,7 @@ button:disabled {
     position: relative
 }
 
-.feature a,
+.feature>a:first-child,
 .cover {
     display: flex;
     overflow: hidden;
@@ -413,7 +414,7 @@ button:disabled {
     height: 100%
 }
 
-.feature a:before {
+.feature>a:first-child:before {
     content: '';
     position: absolute;
     inset: 0;
@@ -425,7 +426,7 @@ button:disabled {
     font-size: 1.36rem
 }
 
-.feature a>svg {
+.feature>a:first-child>svg {
     margin-left: auto
 }
 
@@ -703,7 +704,7 @@ details[open] .panel {
         font-size: 15px
     }
 
-    .feature a {
+    .feature>a:first-child {
         min-height: 210px;
         padding: 24px
     }
@@ -753,7 +754,7 @@ details[open] .panel {
         gap: 5%
     }
 
-    .feature a {
+    .feature>a:first-child {
         min-height: clamp(158px, 16vw, 192px)
     }
 
@@ -772,7 +773,7 @@ details[open] .panel {
 .choices .access-cover{min-height:56vh}
 .access-form{padding:34px 7%;align-self:center;text-align:center}
 .access-form label{text-align:left}
-.access-form button,.stack button{width:100%}
+.access-form button,.stack button:not(.circle):not(.maplibregl-ctrl button){width:100%}
 .tabs{display:flex;background:var(--mint);padding:4px;border-radius:45px}
 .tabs a{flex:1;padding:11px;border-radius:32px}
 .tabs [aria-current]{color:white;background:var(--pine)}
@@ -790,3 +791,23 @@ dd{text-align:right}
 .time-choice{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:13px;padding:10px;gap:8px;margin:6px 6px 0 0;background:white;cursor:pointer}
 .time-choice:has(:checked){border-color:var(--pine);background:var(--mint)}
 .time-choice input{margin:0}
+
+#map{min-height:340px;border-radius:20px;background:var(--mint)}
+.maplibregl-map button{min-height:0;padding:0}
+.near-pin{width:20px;height:20px;border-radius:50%;border:3px solid white;background:#b77b2f}
+#weather{background:var(--pine);color:white}
+#weather input{color:var(--ink)}
+#weather a{color:var(--gold)}
+#weather [role=status] p:nth-child(4){margin-top:15px;color:var(--gold)}
+
+#feedback{position:fixed;bottom:94px;left:50%;transform:translateX(-50%);z-index:30;background:var(--ink);color:white;border-radius:24px;padding:12px 22px;text-align:center}
+.feature>a:first-child {box-shadow:0 3px 12px #142d270f}
+.feature>.heart, .stack .heart {width:44px}
+@media(max-width:699px){
+.hero .wrap{padding:98px 0 49px}
+.hero{background-position:69% 46%}
+.home-sections{margin-top:48px}
+select.sort{max-width:36%;padding-inline:9px}
+#explore+div .styles img{aspect-ratio:1.43}
+}
+@media(min-width:700px){.front .bar{background:linear-gradient(#08181485,transparent)}}
