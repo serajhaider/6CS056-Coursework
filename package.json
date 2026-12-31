@@ -15,5 +15,10 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "@fontsource-variable/dm-sans": "^6.0.2",
+        "@fontsource-variable/fraunces": "^6.0.3",
+        "maplibre-gl": "^6.23.1"
     }
 }

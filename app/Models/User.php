@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -28,5 +30,50 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function isStudio(): bool
+    {
+        return $this->role === 'photographer_admin';
+    }
+
+    public function setEmailAttribute(string $value): void
+    {
+        $this->attributes['email'] = strtolower(trim($value));
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    public function packages(): HasMany
+    {
+        return $this->hasMany(Package::class, 'photographer_id');
+    }
+
+    public function slots(): HasMany
+    {
+        return $this->hasMany(AvailabilitySlot::class, 'photographer_id');
+    }
+
+    public function favourites(): BelongsToMany
+    {
+        return $this->belongsToMany(Package::class, 'favourites')->withTimestamps();
+    }
+
+    public function savedLocations(): BelongsToMany
+    {
+        return $this->belongsToMany(Location::class, 'saved_locations')->withTimestamps();
+    }
+
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(Registration::class);
+    }
+
+    public function challenges(): HasMany
+    {
+        return $this->hasMany(EmailChallenge::class);
     }
 }

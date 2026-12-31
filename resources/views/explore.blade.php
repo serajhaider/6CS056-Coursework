@@ -1,0 +1,44 @@
+<x-layout title="Explore shoots">
+    <div class="wrap page">
+        <div class="row">
+            <h1>Explore shoots</h1><a class="circle" href="{{ url('places') }}" aria-label="Nearby places"><x-icon name="pin" /></a>
+        </div>
+        <form action="{{ route('explore') }}" data-search id="explore">
+            <x-search />
+            <div class="flex gap-2 flex-wrap items-start my-4">
+                <details>
+                    <summary class="pill"><x-icon name="filter" /> Filters</summary>
+                    <div class="panel stack">
+                        <label>Shoot style<select name="category">
+                                <option value="">All styles</option>@foreach($styles as $s)<option value="{{ $s->id }}" @selected(request('category')==$s->id)>{{ $s->name }}</option>@endforeach
+                            </select></label>
+                        <label>Meeting point<select name="location">
+                                <option value="">All places</option>@foreach($locations as $l)<option value="{{ $l->id }}" @selected(request('location')==$l->id)>{{ $l->name }}</option>@endforeach
+                            </select></label>
+                        <label>Date in Nepal<input type="date" name="date" value="{{ request('date') }}"></label>
+                        <label>Maximum price in NPR<input type="number" min="1" name="budget" placeholder="Any price" value="{{ request('budget') }}"></label>
+                        <button>Show shoots</button>
+                    </div>
+                </details>
+                <select aria-label="Sort by" class="sort" name="sort">
+                    <option value="">Sort by</option>
+                    <option value="low" @selected(request('sort')==='low' )>Price, low to high</option>
+                    <option value="high" @selected(request('sort')==='high' )>Price, high to low</option>
+                </select>
+                <a class="link" href="{{ route('explore') }}">Clear filters</a>
+                <noscript><button>Apply</button></noscript>
+            </div>
+        </form>
+        <div class="browse" @if(array_filter($f)) hidden @endif>
+            <h2>Explore by style</h2><x-styles :styles="$styles" />
+        </div>
+        <div class="row"><span id="progress" role="status"></span><button type="button" id="layout" class="link" hidden>Grid view</button></div>
+        <div id="results" aria-live="polite">@include('results')</div>
+        <section class="my-8">
+            <h2>Group photo walks</h2>
+            @forelse($walks as $walk)
+            @include('walk')
+            @empty<p>No group walks scheduled yet.</p>@endforelse
+        </section>
+    </div>
+</x-layout>

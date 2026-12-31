@@ -1,0 +1,1 @@
+<div class="search"><button aria-label="Search"><x-icon name="search"/></button><input name="q" type="search" placeholder="Search by place or shoot type" aria-label="Search by place or shoot type" value="{{ request('q') }}" maxlength="100" autocomplete="off"><div class="suggestions" hidden></div></div>
