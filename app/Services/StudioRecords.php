@@ -87,7 +87,10 @@ class StudioRecords
             if ($start->isPast() || AvailabilitySlot::where($overlap)->when($row->exists, fn ($q) => $q->whereKeyNot($row->id))->exists()) {
                 throw ValidationException::withMessages(['start' => 'Choose a future time that does not overlap another slot.']);
             }
-            if ($data['package_id'] && $start->addMinutes(Package::findOrFail($data['package_id'])->duration)->gt($end)) {
+            if ($data['status'] === 'blocked' && PhotoWalk::whereStatus('published')->where($overlap)->exists()) {
+                throw ValidationException::withMessages(['start' => 'A walk is already published for this time.']);
+            }
+            if (($data['package_id'] ?? null) && $start->addMinutes(Package::findOrFail($data['package_id'])->duration)->gt($end)) {
                 throw ValidationException::withMessages(['end' => 'This slot is too short for the package.']);
             }
 

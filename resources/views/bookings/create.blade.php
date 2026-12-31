@@ -1,5 +1,5 @@
 <x-layout title="Request a shoot"><div class="wrap page stack">
-<div class="row"><h1>Request a shoot</h1><a href="{{ route('package',$p->slug) }}">Cancel</a></div>
+<div class="row"><h1>Request a shoot</h1><form method="post" action="{{ route('book.discard',$p->slug) }}">@csrf<button class="link">Cancel</button></form></div>
 <div class="split">
 <div class="stack"><x-card :p="$p" featured/><p>{{ $p->edits }} edited photographs · All times shown in Nepal time.</p>
 <a href="{{ url('places/'.$p->location_id).'?shoot='.$p->id }}">Check location &amp; weather →</a></div>

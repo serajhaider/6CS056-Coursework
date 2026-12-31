@@ -39,8 +39,11 @@ class AuthController extends Controller
         } elseif ($mode === 'signin') {
             $rules['password'] = 'required|string|max:72';
         }
+        if (is_string($r->input('email'))) {
+            $r->merge(['email' => strtolower($r->input('email'))]);
+        }
         $data = $r->validate($rules);
-        $data['email'] = strtolower($data['email']);
+
         if ($mode === 'register') {
             $this->codes->checkDelivery();
             $user = User::create($data);
@@ -63,7 +66,7 @@ class AuthController extends Controller
 
     public function resend(): RedirectResponse
     {
-        $c = EmailChallenge::findOrFail(session('challenge'));
+        $c = EmailChallenge::findOrFail((int) session('challenge'));
         $this->codes->send($c->user, $c->purpose);
 
         return to_route('verification.notice')->with('status', 'New code sent. The previous code expired.');

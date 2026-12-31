@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Package;
 use App\Models\Photo;
 use App\Models\User;
+use App\Services\StudioRecords;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -30,7 +31,7 @@ class StudioTest extends TestCase
             $this->get($path)->assertOk();
             $this->get("$path/create")->assertOk();
             if ($section !== 'walks') {
-                $id = \App\Services\StudioRecords::SECTIONS[$section]::firstOrFail()->id;
+                $id = StudioRecords::SECTIONS[$section]::firstOrFail()->id;
                 $this->get("$path/$id")->assertOk();
                 $this->get("$path/$id/edit")->assertOk();
             }

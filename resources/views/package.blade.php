@@ -16,8 +16,13 @@
             </div>
             <p>{{ $p->description }}</p>
             <a class="notice row" href="{{ url('places/'.$p->location_id).'?shoot='.$p->id }}"><span>View location &amp; weather<br><small>Map, sunrise and forecast</small></span> →</a>
+            <small>{{ $nextSlot ? 'Next opening · '.$nextSlot->local().' NPT' : 'No openings yet. Check back soon.' }}</small>
             <div class="row total"><span>Package total<br><strong>NPR {{ number_format($p->price) }}</strong></span>
-                <a class="button" href="{{ url('shoots/'.$p->slug.'/book') }}">Check availability</a>
+                @can('studio')
+                <a class="button" href="{{ route('records.edit',['packages',$p]) }}">Edit package</a>
+                @else
+                <a class="button" href="{{ route('book',$p->slug) }}">Check availability</a>
+                @endcan
             </div>
             @foreach($reviews as $review)<blockquote>★ {{ $review->rating }} · {{ $review->comment }}</blockquote>@endforeach
             {{ $reviews->links() }}

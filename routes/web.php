@@ -1,6 +1,13 @@
 <?php
 
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DiscoveryController;
+use App\Http\Controllers\PlaceController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\StudioController;
+use App\Http\Controllers\WalkController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DiscoveryController::class, 'home'])->name('home');
@@ -8,22 +15,19 @@ Route::get('/explore', [DiscoveryController::class, 'index'])->name('explore');
 Route::get('/shoots/{package:slug}', [DiscoveryController::class, 'show'])->name('package');
 Route::get('/photos/{photo}', [DiscoveryController::class, 'image'])->name('photo');
 
-use App\Http\Controllers\AccountController;
-use App\Http\Controllers\AuthController;
-
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'login'])->name('login');
     Route::get('/email/{mode}', fn (string $mode) => view('auth', compact('mode')))->whereIn('mode', ['register', 'signin', 'code'])->name('email');
-    Route::post('/email/{mode}', [AuthController::class, 'submit'])->whereIn('mode', ['register', 'signin', 'code'])->middleware('throttle:8,1')->name('authenticate');
+    Route::post('/email/{mode}', [AuthController::class, 'submit'])->whereIn('mode', ['register', 'signin', 'code'])->middleware('throttle:8,1,authenticate:')->name('authenticate');
     Route::view('/verify', 'auth', ['mode' => 'verify'])->name('verification.notice');
-    Route::post('/verify', [AuthController::class, 'verify'])->middleware('throttle:10,1')->name('verify');
-    Route::post('/resend', [AuthController::class, 'resend'])->middleware('throttle:4,5')->name('resend');
+    Route::post('/verify', [AuthController::class, 'verify'])->middleware('throttle:10,1,verify:')->name('verify');
+    Route::post('/resend', [AuthController::class, 'resend'])->middleware('throttle:4,5,resend:')->name('resend');
     Route::view('/forgot', 'auth', ['mode' => 'forgot'])->name('password.request');
-    Route::post('/forgot', [AuthController::class, 'forgot'])->middleware('throttle:4,5')->name('password.email');
+    Route::post('/forgot', [AuthController::class, 'forgot'])->middleware('throttle:4,5,password.email:')->name('password.email');
     Route::get('/reset/{token}', fn (string $token) => view('auth', compact('token') + ['mode' => 'reset']))->name('password.reset');
-    Route::post('/reset', [AuthController::class, 'reset'])->middleware('throttle:6,1')->name('password.update');
+    Route::post('/reset', [AuthController::class, 'reset'])->middleware('throttle:6,1,password.update:')->name('password.update');
 });
-Route::post('/google', [AuthController::class, 'google'])->middleware('throttle:10,1')->name('google');
+Route::post('/google', [AuthController::class, 'google'])->middleware('throttle:10,1,google:')->name('google');
 Route::get('/google/callback', [AuthController::class, 'callback'])->name('google.callback');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/account', 'account')->name('account');
@@ -36,8 +40,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
-use App\Http\Controllers\StudioController;
-
 Route::middleware(['auth', 'verified', 'can:studio'])->prefix('studio')->group(function () {
     Route::get('/', [StudioController::class, 'dashboard'])->name('studio');
     Route::prefix('{section}')->where(['section' => 'packages|photos|locations|categories|slots|walks', 'record' => '[0-9]+'])->group(function () {
@@ -45,9 +47,7 @@ Route::middleware(['auth', 'verified', 'can:studio'])->prefix('studio')->group(f
     });
 });
 
-use App\Http\Controllers\BookingController;
-
-Route::get('/shoots/{package:slug}/slots', [BookingController::class, 'slots'])->middleware('throttle:60,1')->name('slots');
+Route::get('/shoots/{package:slug}/slots', [BookingController::class, 'slots'])->middleware('throttle:60,1,slots:')->name('slots');
 Route::middleware(['auth', 'verified'])->controller(BookingController::class)->group(function () {
     Route::get('/bookings', 'index')->name('bookings');
     Route::get('/bookings/{booking}', 'show')->name('bookings.show');
@@ -60,15 +60,10 @@ Route::middleware(['auth', 'verified'])->controller(BookingController::class)->g
     });
 });
 
-use App\Http\Controllers\PlaceController;
-
 Route::get('/places', [PlaceController::class, 'index'])->name('places.index');
 Route::get('/places/{location}', [PlaceController::class, 'show'])->name('places.show');
-Route::get('/places/{location}/forecast', [PlaceController::class, 'forecast'])->middleware('throttle:30,1')->name('places.forecast');
-Route::get('/studio/geocode', [PlaceController::class, 'geocode'])->middleware(['auth', 'verified', 'can:studio', 'throttle:12,1'])->name('geocode');
-
-use App\Http\Controllers\ReviewController;
-use App\Http\Controllers\WalkController;
+Route::get('/places/{location}/forecast', [PlaceController::class, 'forecast'])->middleware('throttle:30,1,places.forecast:')->name('places.forecast');
+Route::get('/studio/geocode', [PlaceController::class, 'geocode'])->middleware(['auth', 'verified', 'can:studio', 'throttle:12,1,geocode:'])->name('geocode');
 
 Route::middleware(['auth', 'verified', 'can:customer'])->group(function () {
     Route::post('/walks/{walk}', [WalkController::class, 'register'])->name('walks.register');

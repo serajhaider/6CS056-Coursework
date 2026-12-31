@@ -32,6 +32,11 @@ class DiscoveryController extends Controller
         $f = $request->validated();
         $query = Package::with(['photos', 'location', 'category'])->whereActive(true);
         if ($term = $f['q'] ?? null) {
+            $search = match (strtolower($term)) {
+                'heritage' => 'Famous destinations',
+                'tours' => 'Travel & tours',
+                default => $term,
+            };
             $like = '%'.addcslashes($term, '%_\\').'%';
             $query->where(fn ($q) => $q->where('title', 'like', $like)->orWhereHas('location', fn ($q) => $q->where('city', 'like', $like)->orWhere('name', 'like', $like))->orWhereHas('category', fn ($q) => $q->where('name', 'like', $like)));
         }
@@ -51,7 +56,7 @@ class DiscoveryController extends Controller
         };
         $packages = $query->orderBy('id')->paginate(6)->appends($f);
         if ($request->expectsJson()) {
-            $suggestions = $packages->getCollection()->flatMap(fn (Package $p) => [$p->location->city, $p->location->name, $p->title, $p->category->name])->unique()->filter(fn ($s) => stripos($s, $term ?? '') !== false)->take(6)->values();
+            $suggestions = $packages->getCollection()->flatMap(fn (Package $p) => [$p->location->city, $p->location->name, $p->title, $p->category->name, $p->category->label()])->unique()->filter(fn ($s) => stripos($s, $term ?? '') !== false)->take(6)->values();
 
             return response()->json(['html' => view('results', compact('packages'))->render(), 'total' => $packages->total(), 'suggestions' => $suggestions]);
         }
@@ -59,12 +64,12 @@ class DiscoveryController extends Controller
         return view('explore', compact('packages', 'f') + ['styles' => $this->styles(), 'locations' => Location::orderBy('name')->get(), 'walks' => PhotoWalk::whereStatus('published')->where('start', '>', now())->with('location')->withCount('registrations')->orderBy('start')->get()]);
     }
 
-    public function show(Package $package): View
+    public function show(Package $package, Calendar $calendar): View
     {
         abort_unless($package->active, 404);
         $package->load('photos', 'category', 'location', 'photographer')->loadAvg('reviews', 'rating')->loadCount('reviews');
 
-        return view('package', ['p' => $package, 'reviews' => $package->reviews()->latest()->paginate(6)]);
+        return view('package', ['p' => $package, 'nextSlot' => $calendar->slots($package)->first(), 'reviews' => $package->reviews()->latest()->paginate(6)]);
     }
 
     public function image(Photo $photo): StreamedResponse

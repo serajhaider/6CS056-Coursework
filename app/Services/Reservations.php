@@ -56,13 +56,7 @@ class Reservations
             User::lockForUpdate()->findOrFail($booking->package->photographer_id);
             AvailabilitySlot::lockForUpdate()->findOrFail($booking->availability_slot_id);
             $row = Booking::lockForUpdate()->findOrFail($booking->id);
-            $valid = match ($target) {
-                'approved' => $row->status === 'pending' && $row->start->isFuture(),
-                'declined' => $row->status === 'pending',
-                'completed' => $row->status === 'approved' && $row->end->lte(now()),
-                'cancelled' => $row->held() && $row->start->isFuture(),
-                default => false
-            };
+            $valid = BookingState::allows($row->status, $target, $row->start, $row->end, now());
             abort_unless($valid, 409, 'This booking cannot be changed to that status.');
             $row->status = $target;
             $row->{$target.'_at'} = now();

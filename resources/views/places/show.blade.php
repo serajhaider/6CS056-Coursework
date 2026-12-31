@@ -17,8 +17,8 @@
 <a href="https://open-meteo.com/">Weather data by Open-Meteo</a></form>
 @if($p)
 <a href="{{ route('package',$p->slug) }}">{{ $p->title }} · NPR {{ number_format($p->price) }}</a>
-<a class="button" href="{{ route('book',$p->slug) }}">Check availability</a>
+@unless(auth()->user()?->isStudio())<a class="button" href="{{ route('book',$p->slug) }}">Check availability</a>@endunless
 @endif
-<a href="{{ route('explore',['location'=>$place]) }}">All shoots here →</a>
+<a href="{{ route('explore',['location'=>$place->id]) }}">All shoots here →</a>
 <h2>Other meeting points</h2>
 @include('places.list',['places'=>$nearby])</section></div></div></x-layout>

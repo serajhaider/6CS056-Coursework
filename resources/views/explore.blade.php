@@ -29,7 +29,7 @@
                 <noscript><button>Apply</button></noscript>
             </div>
         </form>
-        <div class="browse" @if(array_filter($f)) hidden @endif>
+        <p id="filter-summary" class="mb-3 text-sm"></p><div class="browse" @if(array_filter($f)) hidden @endif>
             <h2>Explore by style</h2><x-styles :styles="$styles" />
         </div>
         <div class="row"><span id="progress" role="status"></span><button type="button" id="layout" class="link" hidden>Grid view</button></div>

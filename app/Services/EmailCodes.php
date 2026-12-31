@@ -28,6 +28,9 @@ class EmailCodes
             if ($user->challenges()->where('created_at', '>', now()->subMinute())->exists()) {
                 throw ValidationException::withMessages(['code' => 'Wait one minute before requesting another code.']);
             }
+            if ($user->challenges()->where('created_at', '>', now()->subHour())->count() >= 6) {
+                throw ValidationException::withMessages(['code' => 'Email limit reached. Try again later.']);
+            }
             $user->challenges()->whereNull('consumed_at')->update(['consumed_at' => now()]);
 
             return $user->challenges()->create(['purpose' => $purpose, 'digest' => Hash::make($code), 'expires_at' => now()->addMinutes(5)]);
