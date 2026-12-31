@@ -781,3 +781,8 @@ details[open] .panel {
 .access-card{display:grid;grid-template-columns:1fr 1fr;width:90%;min-height:560px;border-radius:28px;overflow:hidden;box-shadow:0 18px 42px #142d271a;margin:32px auto}
 .access-form{padding:48px 11%}
 }
+
+.studio-head{background:var(--pine);color:white;padding:32px;border-radius:20px}
+.studio-head .eyebrow{color:var(--gold);margin-bottom:12px}
+dt{color:#506259;flex:none}
+dd{text-align:right}

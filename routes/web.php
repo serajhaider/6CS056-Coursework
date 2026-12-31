@@ -35,3 +35,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/saved/{kind}/{id}', [AccountController::class, 'toggle'])->whereIn('kind', ['shoots', 'places'])->whereNumber('id')->name('save');
     });
 });
+
+use App\Http\Controllers\StudioController;
+
+Route::middleware(['auth', 'verified', 'can:studio'])->prefix('studio')->group(function () {
+    Route::get('/', [StudioController::class, 'dashboard'])->name('studio');
+    Route::prefix('{section}')->where(['section' => 'packages|photos|locations|categories|slots|walks', 'record' => '[0-9]+'])->group(function () {
+        Route::resource('records', StudioController::class);
+    });
+});
