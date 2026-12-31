@@ -1,5 +1,25 @@
 <?php
 
+$mailer = env('MAIL_MAILER', 'log');
+$host = env('MAIL_HOST', '127.0.0.1');
+$port = env('MAIL_PORT', 2525);
+$scheme = env('MAIL_SCHEME');
+$password = env('MAIL_PASSWORD');
+$gmail = strtolower(trim((string) $host)) === 'smtp.gmail.com' && ! env('MAIL_URL');
+
+if ($gmail) {
+    // Gmail uses implicit TLS on 465 and STARTTLS on 587.
+    if (strtolower(trim((string) $mailer)) === 'smtp') {
+        $mailer = 'smtp';
+    }
+    $host = 'smtp.gmail.com';
+    $port = (int) $port === 465 ? 465 : 587;
+    $scheme = $port === 465 ? 'smtps' : 'smtp';
+    if (preg_match('/^[a-zA-Z0-9]{4}( [a-zA-Z0-9]{4}){3}$/D', (string) $password)) {
+        $password = str_replace(' ', '', $password);
+    }
+}
+
 return [
 
     /*
@@ -14,7 +34,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => $mailer,
 
     /*
     |--------------------------------------------------------------------------
@@ -39,12 +59,13 @@ return [
 
         'smtp' => [
             'transport' => 'smtp',
-            'scheme' => env('MAIL_SCHEME'),
+            'scheme' => $scheme,
+            'require_tls' => $gmail,
             'url' => env('MAIL_URL'),
-            'host' => env('MAIL_HOST', '127.0.0.1'),
-            'port' => env('MAIL_PORT', 2525),
+            'host' => $host,
+            'port' => $port,
             'username' => env('MAIL_USERNAME'),
-            'password' => env('MAIL_PASSWORD'),
+            'password' => $password,
             'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],

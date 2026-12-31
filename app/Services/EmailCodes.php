@@ -53,7 +53,7 @@ class EmailCodes
             }
             $user = User::lockForUpdate()->findOrFail($target->user_id);
             $c = $user->challenges()->lockForUpdate()->find($id);
-            if (! $c || $c->consumed_at || $c->attempts >= 5 || $c->expires_at->isPast()) {
+            if (! $c || $c->consumed_at || $c->attempts >= 5 || $c->expires_at->lte(now())) {
                 return null;
             }
             if (! Hash::check($code, $c->digest)) {

@@ -32,6 +32,18 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    public static function passwordRules(bool $studio = false): array
+    {
+        return [
+            'required', 'string', $studio ? 'min:12' : 'min:10', 'max:72',
+            static function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && config('hashing.driver') === 'bcrypt' && strlen($value) > 72) {
+                    $fail('The password must fit in 72 bytes. Some characters use multiple bytes.');
+                }
+            },
+        ];
+    }
+
     public function isStudio(): bool
     {
         return $this->role === 'photographer_admin';

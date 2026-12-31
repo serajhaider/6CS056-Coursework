@@ -53,6 +53,30 @@ class AuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_rendered_code_expires_at_five_minutes_and_resend_is_limited(): void
+    {
+        $this->freezeSecond();
+        $user = User::factory()->create();
+        $this->post('/email/code', ['email' => $user->email])->assertRedirectToRoute('verification.notice');
+
+        // Exercise the actual mail template through the in-memory transport.
+        $messages = Mail::mailer('array')->getSymfonyTransport()->messages();
+        $message = $messages->sole()->getOriginalMessage();
+        $this->assertTrue($message->getTo()[0]->getAddress() === $user->email);
+        $this->assertSame(1, preg_match('/\b[0-9]{6}\b/', $message->getTextBody(), $matches));
+        $this->travel(5)->minutes();
+        $this->post('/verify', ['code' => $matches[0]])->assertSessionHasErrors('code');
+        $this->assertGuest();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/resend')->assertRedirectToRoute('verification.notice');
+            $this->travel(2)->minutes();
+        }
+        $this->post('/resend')->assertSessionHasErrors('code');
+        $this->assertCount(6, $messages);
+        $this->assertSame(1, EmailChallenge::whereNull('consumed_at')->count());
+    }
+
     public function test_password_reset_and_google_denial(): void
     {
         Notification::fake();

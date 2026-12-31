@@ -34,7 +34,7 @@ class AuthController extends Controller
         $mode = $r->route('mode');
         $rules = ['email' => 'required|email|max:254'];
         if ($mode === 'register') {
-            $rules += ['name' => 'required|string|max:80', 'password' => 'required|string|min:10|max:72|confirmed'];
+            $rules += ['name' => 'required|string|max:80', 'password' => [...User::passwordRules(), 'confirmed']];
             $rules['email'] .= '|unique:users,email';
         } elseif ($mode === 'signin') {
             $rules['password'] = 'required|string|max:72';
@@ -108,8 +108,11 @@ class AuthController extends Controller
 
     public function reset(Request $r): RedirectResponse
     {
-        $data = $r->validate(['email' => 'required|email', 'token' => 'required|string', 'password' => 'required|string|min:10|max:72|confirmed']);
+        $data = $r->validate(['email' => 'required|email', 'token' => 'required|string', 'password' => [...User::passwordRules(), 'confirmed']]);
         $result = Password::reset($data, function (User $user, string $password) {
+            if ($user->isStudio()) {
+                validator(compact('password'), ['password' => User::passwordRules(studio: true)])->validate();
+            }
             $user->password = $password;
             $user->setRememberToken(Str::random(60));
             $user->save();

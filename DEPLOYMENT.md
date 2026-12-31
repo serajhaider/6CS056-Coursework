@@ -25,14 +25,14 @@ git log --oneline --left-right develop...origin/develop
 git switch develop
 git pull --ff-only origin develop
 vendor/bin/pint --test
-DB_CONNECTION=mysql DB_DATABASE=framewalk_test DB_URL='' php artisan test
+DB_CONNECTION=mysql DB_DATABASE=framewalk_testing DB_URL='' php artisan test
 npm ci
 npm run build
 git push origin develop
 git switch main
 git pull --ff-only origin main
 git merge develop
-DB_CONNECTION=mysql DB_DATABASE=framewalk_test DB_URL='' php artisan test
+DB_CONNECTION=mysql DB_DATABASE=framewalk_testing DB_URL='' php artisan test
 npm run build
 git fetch origin
 git log --oneline --left-right main...origin/main

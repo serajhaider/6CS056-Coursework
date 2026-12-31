@@ -23,12 +23,13 @@ For a first installation only, copy `.env.example` if `.env` is absent. Configur
 1. Confirm the database target privately. Back up important data and review pending migrations. Run `php artisan migrate`. The three FrameWalk migrations extend the existing users table and add related tables.
 2. On a new demo database run `php artisan db:seed` once. This adds seven shoots, seven sample places and 14 days of open and blocked starts. Rerunning extends the calendar and can recreate deleted sample entries. It skips existing slugs. Never use the sample calendar as real availability without checking it.
 3. Run `php artisan serve` and visit the local address it prints. No permanent Node server or queue worker is needed after the build.
-4. Configure SMTP and run `php artisan studio:owner` once in a trusted interactive terminal. Enter the owner's real email before making any customer account with that address. This claims the random locked seed identity or creates the single owner. Sign in by email and verify the code. Guests cannot choose this role. Use a separate email for a customer.
+4. Configure SMTP and run `php artisan studio:owner` once in a trusted interactive terminal. Enter the owner's real email before making any customer account with that address. This claims the random locked seed identity or creates the single owner. Sign in by email and verify the code. Guests cannot choose this role. Use a separate email for a customer. The password prompts hide all typing and preserve spaces. Enter 12–72 characters within bcrypt’s 72-byte limit. Correct invalid fields in place. The first sign-in code lasts five minutes and can be resent after one minute. Visit `/studio` after verification.
 
 ## Private settings
 
 - Set `APP_URL` to the exact browser origin and path. Use `http://127.0.0.1:8000` for a local server on that address. Set `APP_DEBUG=false` outside local development. `php artisan config:clear` reloads private settings after a change.
 - Configure `MAIL_MAILER=smtp`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` using your mail provider's instructions. Use a verified sender. FrameWalk refuses log-based delivery outside tests. A failed registration email leaves an unverified account. Once the connection works, sign in with its password and request a new code.
+- For Gmail use `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_SCHEME=smtp` and `MAIL_PORT=587` with STARTTLS, or `smtps` on 465. Use your full Gmail address and a Google app password with 2-Step Verification. With no mail URL override, FrameWalk normalizes the Gmail settings at runtime and removes the spaces between app password groups. Never share these values.
 - Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` privately. Register `http://127.0.0.1:8000/google/callback` and `https://advfullstack-student.heraldcollege.edu.np/~USERNAME/coursework/google/callback` separately, with the real username. Use the matching URI on each host. Restrict test users while the OAuth app is in testing. [Socialite](https://laravel.com/docs/13.x/socialite) checks state. The app verifies the Google email and looks up the provider subject. Existing users must sign in first and explicitly connect Google from Account.
 - Set `GEOAPIFY_KEY` on the server only. Never prefix a secret with `VITE_`. Without a key the studio can still enter coordinates manually.
 - If uploads fail, check `upload_max_filesize`, `post_max_size`, WebP support and storage permissions. The app accepts images up to 5 MB and 4200 × 4200 pixels. Original metadata is removed by decoding and writing a new WebP file. Images use a checked Laravel route, so a public storage symlink is unnecessary.
@@ -64,16 +65,16 @@ erDiagram
 
 ## Tests
 
-`php artisan test` runs fast, isolated checks using in-memory SQLite and skips the MySQL race. The application runs on MySQL. For the full suite provision an empty disposable local MySQL schema called `framewalk_test` with a separate account limited to it. Configure `.env.testing` privately, including a testing key, `APP_ENV=testing` and test-only credentials. Do not copy production secrets. Set the database variables in the shell to override the PHPUnit defaults.
+`php artisan test` uses the local MySQL database `framewalk_testing`. Use an empty test schema and an account restricted to it. If you need separate settings, configure `.env.testing` privately with `APP_ENV=testing`, a test-only key and test credentials. The explicit MySQL command is equivalent to the default. For a quick check without the MySQL race, use `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test`.
 
 ```sh
-DB_CONNECTION=mysql DB_DATABASE=framewalk_test DB_URL='' php artisan test
+DB_CONNECTION=mysql DB_DATABASE=framewalk_testing DB_URL='' php artisan test
 vendor/bin/pint --test
 php artisan route:list --except-vendor
 npm run build
 ```
 
-The test framework rebuilds its test tables. `tests/TestCase.php` refuses a cached configuration, a non-testing environment and other database names. The race needs CLI pcntl and two independent MySQL connections. Mail, HTTP, Google and file fakes are confined to tests. Use real provider credentials only in separately authorised checks.
+Tests apply pending migrations and roll back ordinary test transactions. The concurrency test removes its own committed fixtures. `tests/TestCase.php` checks the configured and connected MySQL database before migrations and refuses existing users, categories or locations, cached configuration, external mail and non-testing environments. The race needs CLI pcntl and two independent MySQL connections. Mail, HTTP, Google and file fakes are confined to tests. Use real provider credentials only in separately authorised checks.
 
 ## Data sources and credits
 
