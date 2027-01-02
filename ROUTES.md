@@ -10,8 +10,7 @@ Run `php artisan route:list --except-vendor -v` to see the middleware on each ro
 | GET /photos/{photo} | photo | Active shoot or studio, safe local path | WebP or 404 |
 | GET /shoots/{slug}/slots | slots | Public, active package, date, throttled | Available times as JSON |
 | GET /places | places.index | Public, search text up to 100 characters | Place list |
-| GET /places/{location} | places.show | Public, bound location | Meeting point and map |
-| GET /places/{location}/forecast | places.forecast | Public, optional ISO date, throttled | HTML or JSON, 503 JSON if unavailable |
+| GET /places/{location} | places.show | Public, bound location | Saved coordinates, meeting instructions, interactive OpenFreeMap map and associated shoot |
 | GET /login | login | Guest, optional active shoot ID | Google or email choices |
 | GET and POST /email/{mode} | email, authenticate | Guest, signin, code or register, email, password and confirmation as applicable | Form, verified sign-in or code screen |
 | GET and POST /verify | verification.notice, verify | Guest, session challenge and six digits, throttled | Form or intended destination |
@@ -30,13 +29,13 @@ Run `php artisan route:list --except-vendor -v` to see the middleware on each ro
 | GET /bookings | bookings | Verified customer or studio | Own history or dashboard |
 | GET and PATCH /bookings/{booking} | bookings.show, bookings.decide | Owner or photographer, BookingPolicy and BookingState | Detail, changed status or 409 |
 | GET /studio | studio | Verified photographer | Dashboard and moderation |
-| GET /studio/geocode | geocode | Verified photographer, query of 3–120 characters, throttled | Nepal candidates or 503 JSON |
+| GET /studio/geocode | geocode | Verified photographer, query of 3–120 characters, throttled | Up to five Nepal candidates. 12 requests/minute. Invalid input returns 422, throttling 429 and unavailable lookup 503. Manual entry stays available. |
 | GET /studio/{section}/records | records.index | Verified photographer, section allowlist | Paginated list |
 | GET .../records/create and .../records/{record}/edit | records.create, records.edit | Verified photographer, StudioPolicy | Add or edit form |
 | GET .../records/{record} | records.show | Verified photographer, StudioPolicy | Details and delete confirmation |
 | POST .../records, PUT or PATCH .../records/{record} | records.store, records.update | Verified photographer, StudioRequest, ownership and calendar checks | Saved detail or errors |
 | DELETE .../records/{record} | records.destroy | Verified photographer, dependencies checked | List or explanation |
-| POST and DELETE /walks/{walk} | walks.register, walks.withdraw | Verified customer, future time, capacity, unique attendee | My bookings or conflict |
+| POST and DELETE /walks/{walk} | walks.register, walks.withdraw | Verified customer, future time, capacity, unique attendee | Redirect to My bookings, JSON message and next URL, or 409 conflict |
 | POST /bookings/{booking}/reviews | reviews.store | Verified attendee, completed booking, 1–5, comment up to 500 characters | Pending moderation |
 | PUT or PATCH and DELETE /reviews/{review} | reviews.update, reviews.destroy | Review owner only, same rating and comment validation on edits | Updated or removed |
 | POST /reviews/{review}/moderate | reviews.moderate | Verified photographer, boolean visibility | Dashboard |

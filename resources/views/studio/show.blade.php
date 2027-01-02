@@ -1,6 +1,7 @@
 <x-layout :title="ucfirst($section)"><div class="wrap page narrow stack">
 <a href="{{ route('records.index',$section) }}">← All {{ $section }}</a>
 <h1>{{ $row->name??$row->title??$row->alt??'Availability' }}</h1>
+@if($section==='locations')<x-location-map :place="$row" />@endif
 @if($section==='photos')<img src="{{ $row->url() }}" alt="{{ $row->alt }}" class="rounded-xl">@endif
 <dl class="panel">@foreach($row->getFillable() as $field)
 @if($field!=='path')

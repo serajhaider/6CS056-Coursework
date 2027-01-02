@@ -24,7 +24,14 @@ class DiscoveryController extends Controller
 
     public function home(): View
     {
-        return view('home', ['styles' => $this->styles(), 'featured' => Package::with(['photos', 'location'])->whereActive(true)->orderByDesc('featured')->orderBy('id')->first()]);
+        return view('home', [
+            'styles' => $this->styles(),
+            'shoots' => Package::whereActive(true)->with('photos', 'location')
+                ->orderByDesc('featured')->orderBy('id')->limit(6)->get(),
+            'destinations' => Location::withShootPreview()->latest('id')->limit(8)->get(),
+            'walks' => PhotoWalk::whereStatus('published')->where('start', '>', now())
+                ->with('location')->withCount('registrations')->orderBy('start')->limit(2)->get(),
+        ]);
     }
 
     public function index(ExploreRequest $request, Calendar $calendar): View|JsonResponse
@@ -38,7 +45,8 @@ class DiscoveryController extends Controller
                 default => $term,
             };
             $like = '%'.addcslashes($term, '%_\\').'%';
-            $query->where(fn ($q) => $q->where('title', 'like', $like)->orWhereHas('location', fn ($q) => $q->where('city', 'like', $like)->orWhere('name', 'like', $like))->orWhereHas('category', fn ($q) => $q->where('name', 'like', $like)));
+            $styleLike = '%'.addcslashes($search, '%_\\').'%';
+            $query->where(fn ($q) => $q->where('title', 'like', $like)->orWhereHas('location', fn ($q) => $q->where('city', 'like', $like)->orWhere('name', 'like', $like))->orWhereHas('category', fn ($q) => $q->where('name', 'like', $styleLike)));
         }
         foreach (['category', 'location'] as $key) {
             if (! empty($f[$key])) {
@@ -69,7 +77,9 @@ class DiscoveryController extends Controller
         abort_unless($package->active, 404);
         $package->load('photos', 'category', 'location', 'photographer')->loadAvg('reviews', 'rating')->loadCount('reviews');
 
-        return view('package', ['p' => $package, 'nextSlot' => $calendar->slots($package)->first(), 'reviews' => $package->reviews()->latest()->paginate(6)]);
+        $openings = $calendar->slots($package)->limit(6)->get();
+
+        return view('package', ['p' => $package, 'openings' => $openings, 'reviews' => $package->reviews()->latest()->paginate(6)]);
     }
 
     public function image(Photo $photo): StreamedResponse

@@ -2,7 +2,7 @@
 
 Visitors compare shoots and meeting points. A verified customer can save places, request a shoot and track the photographer’s decision. One photographer manages the studio, portfolio and calendar. No payment is taken. Group walks and moderated reviews are additional features.
 
-[Route inventory](ROUTES.md) · [Demonstration and assessment](DEMO.md) · [Release and deployment](DEPLOYMENT.md)
+[Map flow and API checks](API_INTEGRATION_REPORT.md) · [Route inventory](ROUTES.md) · [Demonstration and assessment](DEMO.md) · [Release and deployment](DEPLOYMENT.md)
 
 ## Local WSL setup
 
@@ -31,8 +31,12 @@ For a first installation only, copy `.env.example` if `.env` is absent. Configur
 - Configure `MAIL_MAILER=smtp`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` using your mail provider's instructions. Use a verified sender. FrameWalk refuses log-based delivery outside tests. A failed registration email leaves an unverified account. Once the connection works, sign in with its password and request a new code.
 - For Gmail use `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_SCHEME=smtp` and `MAIL_PORT=587` with STARTTLS, or `smtps` on 465. Use your full Gmail address and a Google app password with 2-Step Verification. With no mail URL override, FrameWalk normalizes the Gmail settings at runtime and removes the spaces between app password groups. Never share these values.
 - Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` privately. Register `http://127.0.0.1:8000/google/callback` and `https://advfullstack-student.heraldcollege.edu.np/~USERNAME/coursework/google/callback` separately, with the real username. Use the matching URI on each host. Restrict test users while the OAuth app is in testing. [Socialite](https://laravel.com/docs/13.x/socialite) checks state. The app verifies the Google email and looks up the provider subject. Existing users must sign in first and explicitly connect Google from Account.
-- Set `GEOAPIFY_KEY` on the server only. Never prefix a secret with `VITE_`. Without a key the studio can still enter coordinates manually.
+- Create a free Geoapify project and set `GEOAPIFY_KEY` privately on the server. Run `php artisan config:clear` after editing. Never prefix a secret with `VITE_`. In Studio → Locations → Add location, search for at least three characters, choose a landmark, check the pin and supply meeting instructions. Manual coordinates work without a key. Assign the saved location in Studio → Packages. MapLibre and OpenFreeMap require no Geoapify key.
 - If uploads fail, check `upload_max_filesize`, `post_max_size`, WebP support and storage permissions. The app accepts images up to 5 MB and 4200 × 4200 pixels. Original metadata is removed by decoding and writing a new WebP file. Images use a checked Laravel route, so a public storage symlink is unnecessary.
+
+## Location discovery
+
+Explore → Nearby places opens `/places`. Search by city, address or name. **Use my location** requests permission and sorts on the device. Packages, location pages and booking forms show the saved address and coordinates even when interactive tiles fail. Only the photographer can search the external catalogue. Favourites and saved meeting points belong to the signed-in customer in MySQL. Grid/list preference is the only localStorage value used by FrameWalk.
 
 ## How a request works
 
@@ -69,6 +73,7 @@ erDiagram
 
 ```sh
 DB_CONNECTION=mysql DB_DATABASE=framewalk_testing DB_URL='' php artisan test
+node --test --test-isolation=none tests/Unit/coordinates.test.js
 vendor/bin/pint --test
 php artisan route:list --except-vendor
 npm run build
@@ -81,7 +86,6 @@ Tests apply pending migrations and roll back ordinary test transactions. The con
 Reviewed 31 December 2026 for an educational, non-commercial project. Recheck terms before launch or commercial work.
 
 - [Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/), [free quota](https://www.geoapify.com/pricing/) and [storage and attribution](https://www.geoapify.com/geocoding-api/). The free plan lists 3,000 credits per day and up to five requests per second. Only the studio searches Nepal, five candidates at a time. Cache responses for an hour. Keep the displayed Geoapify and source credits with reused places.
-- [Open-Meteo forecast](https://open-meteo.com/en/docs), [pricing](https://open-meteo.com/en/pricing) and [terms](https://open-meteo.com/en/terms). Stay below 600 calls per minute, 5,000 per hour and 10,000 per day on the free non-commercial endpoint. Cache by coordinates for 15 minutes. Format daily times and summarise weather codes. Credit Open-Meteo under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Current conditions are separate from the requested day's forecast. There is no paid fallback.
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) renders [OpenFreeMap Liberty](https://openfreemap.org/quick_start/). Keep OpenMapTiles and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) visible. [Public interactive maps](https://openfreemap.org/) require no key and list no view quota. The application does no bulk downloads or offline tile caching. MapLibre is a large lazy-loaded bundle with a separate worker.
 - Fraunces and DM Sans are locally bundled with Fontsource under the SIL Open Font License. The six individually cropped images from the supplied AI-generated Nepal sample are illustrative, including the photographer portrait. No actual identity, testimonial or site permission is implied. Replace samples with licensed studio photography.
 - Locations are examples. [Durbar Square](https://ntb.gov.np/kathmandu-durbar-square), [Sarangkot](https://ntb.gov.np/en/sarangkot) and [Patan](https://ntb.gov.np/en/patan) are destination references. Confirm the precise meeting entrance, access, fees and photography permission before use. Follow [Nepal Tourism Board etiquette](https://trade.ntb.gov.np/travel-essentials/cultural-etiquette) and local signs. Avoid restricted interiors and private rites.

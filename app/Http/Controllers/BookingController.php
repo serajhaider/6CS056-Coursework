@@ -77,7 +77,23 @@ class BookingController extends Controller
             return to_route('studio');
         }
 
-        return view('bookings.index', ['bookings' => $r->user()->bookings()->with('package.photos')->latest('id')->paginate(10), 'registrations' => $r->user()->registrations()->with('walk.location')->get()]);
+        $filter = $r->validate(['status' => 'nullable|in:pending,approved,completed,cancelled,declined'])['status'] ?? '';
+        $customer = $r->user();
+        $counts = $customer->bookings()->selectRaw('status, count(*) as tally')->groupBy('status')->pluck('tally', 'status');
+        $bookings = $customer->bookings()->with('package.photos')
+            ->when($filter, fn ($q) => $q->whereStatus($filter))
+            ->latest('id')->paginate(10)->appends(['status' => $filter]);
+
+        return view('bookings.index', [
+            'bookings' => $bookings,
+            'filter' => $filter,
+            'counts' => $counts,
+            'registrations' => $customer->registrations()->with('walk.location')->get(),
+            'suggestions' => Package::whereActive(true)->with('photos', 'location')
+                ->whereDoesntHave('bookings', fn ($q) => $q->where('user_id', $customer->id)
+                    ->whereIn('status', ['pending', 'approved']))
+                ->orderByDesc('featured')->orderBy('id')->limit(3)->get(),
+        ]);
     }
 
     public function show(Booking $booking): View

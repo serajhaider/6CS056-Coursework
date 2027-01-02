@@ -64,3 +64,36 @@ if (submit) {
         }
     };
 }
+
+for (const form of document.querySelectorAll('[data-walk]')) {
+    const article = form.closest('article');
+    const status = article.querySelector('[role=status]');
+    const button = form.querySelector('button');
+    form.onsubmit = async (event) => {
+        event.preventDefault();
+        if (button.disabled) return;
+        button.disabled = true;
+        status.hidden = false;
+        status.textContent = 'Updating registration…';
+        try {
+            const response = await fetch(form.action, { method: 'POST', headers, body: new FormData(form) });
+            const data = await response.json();
+            if (!response.ok) {
+                status.textContent = response.status === 409
+                    ? 'Registration changed or closed. Reload to check availability.'
+                    : 'Could not update. Sign in and retry.';
+                return;
+            }
+            status.textContent = data.message;
+            const link = document.createElement('a');
+            link.href = data.url;
+            link.textContent = form.dataset.walk === 'join' ? 'View registration' : 'Explore walks';
+            article.querySelector('[data-remaining], .badge')?.remove();
+            form.replaceWith(link);
+        } catch {
+            status.textContent = 'Connection interrupted. Check My bookings before retrying.';
+        } finally {
+            button.disabled = false;
+        }
+    };
+}

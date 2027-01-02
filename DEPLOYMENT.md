@@ -101,9 +101,13 @@ php artisan view:cache
 php artisan migrate:status
 ```
 
+## Check the mapping services
+
+Keep `GEOAPIFY_KEY` in the private server environment. Allow outbound HTTPS from Laravel to `api.geoapify.com` and from browsers to `tiles.openfreemap.org`. Confirm the host serves the JavaScript worker and lazy chunks under the same release prefix as the manifest. Keep all map credits visible. Check `GET /studio/geocode` as a photographer, a denied customer request and a manual edit. Do not put a key in a frontend URL. Exercise location permission and the camera from the actual HTTPS origin. See [integration checks](API_INTEGRATION_REPORT.md).
+
 ## Verify and recover
 
-Visit `https://advfullstack-student.heraldcollege.edu.np/~USERNAME/coursework/` after substituting the real username. This pattern is not evidence of deployment. Record the date, exact URL, SHA, browser, width and actual result privately. Test the home page, images, CSS, JS, OTP delivery, Google callback, reset link, session cookie, CSRF, Fetch, maps, forecast, search, uploads and booking persistence after refresh. Repeat with a second customer and the photographer. Verify camera and location permissions over HTTPS. Check server logs privately for failures.
+Visit `https://advfullstack-student.heraldcollege.edu.np/~USERNAME/coursework/` after substituting the real username. This pattern is not evidence of deployment. Record the date, exact URL, SHA, browser, width and actual result privately. Test the home page, images, CSS, JS, OTP delivery, Google callback, reset link, session cookie, CSRF, Fetch, MapLibre worker, OpenFreeMap tiles, Geoapify search, manual coordinates, uploads and booking persistence after refresh. Repeat with a second customer and the photographer. Verify camera and location permissions over HTTPS. Check server logs privately for failures.
 
 For stale assets compare the manifest and revision, then rebuild. For a 419 check HTTPS, cookie path and session persistence. For missing email check the verified sender and host SMTP restrictions. For a failed release stop writes, retain a backup, identify the last working SHA and check schema compatibility. Revert the faulty change in a **new** reviewed commit, retest and release via the same process. Restore data only from a verified backup with explicit approval when necessary. Avoid destructive rollback migrations and history rewrites.
 

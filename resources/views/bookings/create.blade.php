@@ -2,7 +2,8 @@
 <div class="row"><h1>Request a shoot</h1><form method="post" action="{{ route('book.discard',$p->slug) }}">@csrf<button class="link">Cancel</button></form></div>
 <div class="split">
 <div class="stack"><x-card :p="$p" featured/><p>{{ $p->edits }} edited photographs · All times shown in Nepal time.</p>
-<a href="{{ url('places/'.$p->location_id).'?shoot='.$p->id }}">Check location &amp; weather →</a></div>
+<x-meeting-point :place="$p->location" />
+<a href="{{ route('places.show',[$p->location,'shoot'=>$p->id]) }}">View meeting point and nearby places →</a></div>
 @if($dates->isEmpty())
 <div class="stack"><h2>No openings yet</h2><a class="button" href="{{ route('explore') }}">Try another shoot</a></div>
 @else

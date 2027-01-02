@@ -7,7 +7,7 @@
         </div>
         <section class="stack">
             <h1>{{ $p->title }}</h1>
-            <a href="{{ url('places/'.$p->location_id).'?shoot='.$p->id }}" class="inline"><x-icon name="pin" /> {{ $p->location->name }}</a>
+            <a href="{{ route('places.show',[$p->location,'shoot'=>$p->id]) }}" class="inline"><x-icon name="pin" /> {{ $p->location->name }}</a>
             <div class="flex gap-3 items-center flex-wrap"><x-icon name="clock" /> {{ $p->length() }}　·　{{ $p->edits }} edits　·　{{ $p->reviews_count?'★ '.number_format($p->reviews_avg_rating,1).' ('.$p->reviews_count.')':'No reviews yet' }}</div>
             <div class="person"><img src="{{ asset('images/photographer.webp') }}" alt="">
                 <div><strong>{{ $p->photographer->name }}</strong>
@@ -15,8 +15,10 @@
                 </div>
             </div>
             <p>{{ $p->description }}</p>
-            <a class="notice row" href="{{ url('places/'.$p->location_id).'?shoot='.$p->id }}"><span>View location &amp; weather<br><small>Map, sunrise and forecast</small></span> →</a>
-            <small>{{ $nextSlot ? 'Next opening · '.$nextSlot->local().' NPT' : 'No openings yet. Check back soon.' }}</small>
+            <details class="notice">
+                <summary>Upcoming times · Nepal time</summary>
+                <ul>@forelse($openings as $slot)<li>{{ $slot->local() }}</li>@empty<li>No openings yet. Check back soon.</li>@endforelse</ul>
+            </details>
             <div class="row total"><span>Package total<br><strong>NPR {{ number_format($p->price) }}</strong></span>
                 @can('studio')
                 <a class="button" href="{{ route('records.edit',['packages',$p]) }}">Edit package</a>
@@ -24,6 +26,7 @@
                 <a class="button" href="{{ route('book',$p->slug) }}">Check availability</a>
                 @endcan
             </div>
+            <x-meeting-point :place="$p->location" />
             @foreach($reviews as $review)<blockquote>★ {{ $review->rating }} · {{ $review->comment }}</blockquote>@endforeach
             {{ $reviews->links() }}
         </section>

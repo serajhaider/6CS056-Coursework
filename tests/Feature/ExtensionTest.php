@@ -32,7 +32,10 @@ class ExtensionTest extends TestCase
         $this->actingAs($b)->post("/walks/$walk->id")->assertConflict();
         $this->delete("/walks/$walk->id")->assertNotFound();
         $this->actingAs($a)->delete("/walks/$walk->id")->assertRedirectToRoute('bookings');
-        $this->actingAs($b)->post("/walks/$walk->id")->assertRedirectToRoute('bookings');
+        $this->actingAs($b)->postJson("/walks/$walk->id")->assertOk()->assertJsonPath('url', route('bookings'));
+        $this->deleteJson("/walks/$walk->id")->assertOk()->assertJsonPath('url', route('explore'));
+        $this->assertDatabaseCount('registrations', 0);
+        $this->post("/walks/$walk->id")->assertRedirectToRoute('bookings');
         $this->actingAs($owner)->patch("/studio/walks/records/$walk->id", ['status' => 'cancelled'] + $data)->assertSessionHasNoErrors();
         $this->getJson($path)->assertJsonPath('count', 2);
     }

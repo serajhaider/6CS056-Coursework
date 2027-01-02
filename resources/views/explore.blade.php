@@ -1,7 +1,7 @@
 <x-layout title="Explore shoots">
-    <div class="wrap page">
-        <div class="row">
-            <h1>Explore shoots</h1><a class="circle" href="{{ url('places') }}" aria-label="Nearby places"><x-icon name="pin" /></a>
+    <div class="wrap page catalogue">
+        <div class="section-heading">
+            <h1>Explore shoots</h1><a href="{{ route('places.index') }}"><x-icon name="pin" /> Locations</a>
         </div>
         <form action="{{ route('explore') }}" data-search id="explore">
             <x-search />
@@ -32,13 +32,15 @@
         <p id="filter-summary" class="mb-3 text-sm"></p><div class="browse" @if(array_filter($f)) hidden @endif>
             <h2>Explore by style</h2><x-styles :styles="$styles" />
         </div>
-        <div class="row"><span id="progress" role="status"></span><button type="button" id="layout" class="link" hidden>Grid view</button></div>
-        <div id="results" aria-live="polite">@include('results')</div>
-        <section class="my-8">
+        <div class="row result-tools"><span id="progress" role="status"></span><button type="button" id="layout" class="link" hidden>Grid view</button></div>
+        <div id="results" class="grid-view" aria-live="polite">@include('results')</div>
+        <section id="walks">
             <h2>Group photo walks</h2>
             @forelse($walks as $walk)
             @include('walk')
-            @empty<p>No group walks scheduled yet.</p>@endforelse
+            @empty<div class="walk-note"><x-icon name="explore" /><div><h3>No group walks scheduled yet</h3>
+                <p>In the meantime, plan your own walk using our <a href="{{ route('places.index') }}#guide">photo guide →</a></p>
+            </div></div>@endforelse
         </section>
     </div>
 </x-layout>

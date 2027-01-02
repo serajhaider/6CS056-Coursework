@@ -62,7 +62,6 @@ Route::middleware(['auth', 'verified'])->controller(BookingController::class)->g
 
 Route::get('/places', [PlaceController::class, 'index'])->name('places.index');
 Route::get('/places/{location}', [PlaceController::class, 'show'])->name('places.show');
-Route::get('/places/{location}/forecast', [PlaceController::class, 'forecast'])->middleware('throttle:30,1,places.forecast:')->name('places.forecast');
 Route::get('/studio/geocode', [PlaceController::class, 'geocode'])->middleware(['auth', 'verified', 'can:studio', 'throttle:12,1,geocode:'])->name('geocode');
 
 Route::middleware(['auth', 'verified', 'can:customer'])->group(function () {

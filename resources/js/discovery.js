@@ -30,19 +30,38 @@ if (form) {
         suggestions.hidden = true;
         if (progress) progress.textContent = '';
     }
-    async function load(url, push = true, suggest = false) {
+    async function load(url, push = true, suggest = false, append = false) {
         clear();
         controller = new AbortController();
-        if (progress) progress.textContent = 'Searching…';
+        const { signal } = controller;
+        if (progress) progress.textContent = append ? 'Loading more shoots…' : 'Searching…';
         try {
-            const response = await fetch(url, { headers, signal: controller.signal });
+            const response = await fetch(url, { headers, signal });
             const data = await response.json();
+            if (signal.aborted) return;
             if (!response.ok) throw Error(data.message);
             if (explore) {
-                results.innerHTML = data.html;
+                if (append) {
+                    const page = document.createElement('template');
+                    page.innerHTML = data.html;
+                    const cards = results.querySelector('.cards');
+                    const next = [...page.content.querySelectorAll('.card')];
+                    const more = page.content.querySelector('[data-more]');
+                    cards.append(...next);
+                    const pager = results.querySelector('.pager');
+                    pager.querySelector('[data-range]').textContent =
+                        'Showing ' + cards.childElementCount + ' of ' + data.total;
+                    const current = pager.querySelector('[data-more]');
+                    if (more) current.href = more.href;
+                    else current.remove();
+                    next[0]?.querySelector('a')?.focus({ preventScroll: true });
+                    next[0]?.scrollIntoView({ block: 'nearest' });
+                } else {
+                    results.innerHTML = data.html;
+                }
                 describeFilters();
                 progress.textContent = '';
-                document.querySelector('.browse').hidden = !!url.search;
+                if (!append) document.querySelector('.browse').hidden = !!url.search;
                 if (push && url.href !== location.href) history.pushState({}, '', url);
                 panel.querySelector('button').textContent = 'Show ' + data.total + ' shoots';
             }
@@ -68,7 +87,7 @@ if (form) {
             const retry = document.createElement('button');
             retry.type = 'button';
             retry.textContent = 'Retry';
-            retry.onclick = () => load(url, push, suggest);
+            retry.onclick = () => load(url, push, suggest, append);
             target.append(retry);
         }
     }
@@ -102,6 +121,10 @@ if (form) {
             const link = e.target.closest('nav a');
             if (!link || e.metaKey || e.ctrlKey) return;
             e.preventDefault();
+            if (link.hasAttribute('data-more')) {
+                load(new URL(link.href), false, false, true);
+                return;
+            }
             load(new URL(link.href));
             results.scrollIntoView({ block: 'start' });
         };
@@ -117,9 +140,9 @@ if (form) {
             layout.textContent = grid ? 'List view' : 'Grid view';
         }
         try {
-            display(localStorage.getItem('framewalk.layout') === 'grid');
+            display(localStorage.getItem('framewalk.layout') !== 'list');
         } catch {
-            display(false);
+            display(true);
         }
         layout.onclick = () => {
             display(!results.classList.contains('grid-view'));
@@ -156,8 +179,23 @@ document.addEventListener('submit', async (event) => {
         if (!response.ok) throw Error();
         const data = await response.json();
         button.setAttribute('aria-pressed', String(data.saved));
-        toast.textContent = data.saved ? 'Shoot saved' : 'Removed from saved';
-        if (!data.saved && form.closest('[data-saved-page]')) form.closest('article').remove();
+        const place = form.dataset.save === 'place';
+        if (place && !button.classList.contains('heart')) button.textContent = data.saved ? 'Remove from saved' : 'Save meeting point';
+        toast.textContent = data.saved ? (place ? 'Meeting point saved' : 'Shoot saved') : 'Removed from saved';
+        const collection = form.closest('[data-saved-page]');
+        if (!data.saved && collection) {
+            const group = form.closest('section');
+            const count = collection.querySelector(place ? '[data-count=places]' : '[data-count=shoots]');
+            count.textContent = String(Math.max(0, Number(count.textContent) - 1));
+            form.closest('article').remove();
+            if (!group.querySelector('.saved-items article')) {
+                group.querySelector('.empty-panel').hidden = false;
+            }
+            group.querySelector('a')?.focus({ preventScroll: true });
+            if (!place && group.querySelector('.saved-pages nav')) {
+                location.assign(location.pathname);
+            }
+        }
     } catch {
         button.setAttribute('aria-pressed', previous);
         toast.textContent = 'Could not save. Sign in and retry.';
@@ -167,3 +205,26 @@ document.addEventListener('submit', async (event) => {
         toast.timer = setTimeout(() => toast.remove(), 3000);
     }
 });
+
+const morePlaces = document.querySelector('.more-places');
+if (morePlaces) {
+    const extra = [...document.querySelectorAll('#home-places > article')].slice(4);
+    function expand(open) {
+        for (const card of extra) card.hidden = !open;
+        morePlaces.setAttribute('aria-expanded', String(open));
+        morePlaces.textContent = open ? 'Show fewer locations ↑' : 'Show ' + extra.length + ' more locations ↓';
+    }
+    morePlaces.hidden = false;
+    expand(false);
+    morePlaces.onclick = () => {
+        const open = morePlaces.getAttribute('aria-expanded') !== 'true';
+        expand(open);
+        if (open) {
+            const first = extra[0].querySelector('a');
+            first.focus({ preventScroll: true });
+            first.scrollIntoView({ block: 'nearest' });
+        } else {
+            morePlaces.scrollIntoView({ block: 'nearest' });
+        }
+    };
+}

@@ -1,47 +1,93 @@
 import mapWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { distanceKm, mapPoint } from './coordinates';
+
 const lookup = document.querySelector('#lookup');
 if (lookup) {
     const status = lookup.querySelector('[role=status]');
+    const suggestions = lookup.querySelector('#suggestions');
+    const query = lookup.querySelector('input');
     const button = lookup.querySelector('button');
-    button.onclick = async () => {
+    const fields = button.form.elements;
+    let timer, controller;
+
+    function clear() {
+        clearTimeout(timer);
+        controller?.abort();
+        suggestions.replaceChildren();
+        status.textContent = '';
+        button.textContent = 'Search Nepal';
+    }
+
+    function select(item) {
+        clear();
+        fields.namedItem('name').value = item.name || item.formatted.split(',')[0];
+        fields.city.value = item.city || item.district || item.state || '';
+        fields.address.value = item.formatted;
+        fields.place_id.value = item.place_id || '';
+        fields.latitude.value = item.lat;
+        fields.longitude.value = item.lon;
+        fields.longitude.dispatchEvent(new Event('input'));
+        status.textContent = 'Check the pin and add your meeting instructions before saving.';
+        fields.namedItem('name').focus();
+    }
+
+    async function search() {
+        clear();
+        const text = query.value.trim();
+        if (text.length < 3) {
+            status.textContent = 'Enter at least three characters.';
+            return;
+        }
+        controller = new AbortController();
+        const { signal } = controller;
         const url = new URL(lookup.dataset.url);
-        url.searchParams.set('q', lookup.querySelector('input').value);
+        url.searchParams.set('q', text);
         status.textContent = 'Looking up places…';
-        button.disabled = true;
         try {
-            const response = await fetch(url, { headers: { Accept: 'application/json' } });
-            const data = await response.json();
-            if (!response.ok) throw Error(data.message);
-            status.textContent = data.items.length
+            const response = await fetch(url, { headers: { Accept: 'application/json' }, signal });
+            if (!response.ok) throw Error(String(response.status));
+            const { items } = await response.json();
+            if (signal.aborted) return;
+            status.textContent = items.length
                 ? 'Select a result to fill the form.'
-                : 'No matches. Try a different name.';
-            for (const item of data.items) {
+                : 'No matches in Nepal. Try another name or enter details manually.';
+            for (const item of items) {
                 const choice = document.createElement('button');
                 choice.type = 'button';
                 choice.className = 'pill';
                 choice.textContent = item.formatted + ' · ' + item.lat + ', ' + item.lon;
-                choice.onclick = () => {
-                    const fields = {
-                        latitude: item.lat,
-                        longitude: item.lon,
-                        address: item.formatted,
-                        place_id: item.place_id,
-                        city: item.city,
-                        name: item.name || item.formatted.split(',')[0],
-                    };
-                    for (const [key, value] of Object.entries(fields))
-                        button.form.elements[key].value = value ?? '';
-                    status.textContent = 'Check the meeting point before saving.';
-                };
-                status.append(choice);
+                choice.onclick = () => select(item);
+                suggestions.append(choice);
             }
-        } catch {
-            status.textContent =
-                'Lookup unavailable. Use a longer name or enter the coordinates manually.';
-        } finally {
-            button.disabled = false;
+        } catch (error) {
+            if (signal.aborted) return;
+            status.textContent = error.message === '429'
+                ? 'Too many searches. Wait a minute or enter coordinates manually.'
+                : 'Lookup unavailable. Retry or enter coordinates manually.';
+            button.textContent = 'Retry';
+        }
+    }
+    query.oninput = () => {
+        clear();
+        if (query.value.trim().length >= 3) timer = setTimeout(search, 450);
+    };
+    query.onkeydown = (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            search();
+        }
+        if (event.key === 'ArrowDown' && suggestions.firstChild) {
+            event.preventDefault();
+            suggestions.firstChild.focus();
         }
     };
+    lookup.onkeydown = (event) => {
+        if (event.key === 'Escape') {
+            clear();
+            query.focus();
+        }
+    };
+    button.onclick = search;
 }
 const nearby = document.querySelector('#nearby');
 if (nearby) {
@@ -49,28 +95,26 @@ if (nearby) {
     const status = document.querySelector('#distance-status');
     nearby.hidden = false;
     nearby.onclick = () => {
-        const fallback = () =>
-            (status.textContent = 'Location unavailable. Search by name instead.');
-        if (!window.isSecureContext || !navigator.geolocation) return fallback();
+        const fallback = (message) => {
+            nearby.disabled = false;
+            status.textContent = message + ' Search by city or meeting point instead.';
+        };
+        if (!window.isSecureContext) return fallback('Location needs HTTPS.');
+        if (!navigator.geolocation) return fallback('This browser does not support location.');
+        nearby.disabled = true;
         status.textContent = 'Finding nearby places…';
         navigator.geolocation.getCurrentPosition(
             ({ coords }) => {
-                const rad = (n) => (n * Math.PI) / 180;
+                nearby.disabled = false;
                 const rows = [...list.querySelectorAll('[data-lat]')];
                 for (const row of rows) {
-                    const latitude = Number(row.dataset.lat);
-                    const a =
-                        Math.sin(rad(latitude - coords.latitude) / 2) ** 2 +
-                        Math.cos(rad(coords.latitude)) *
-                            Math.cos(rad(latitude)) *
-                            Math.sin(rad(row.dataset.lng - coords.longitude) / 2) ** 2;
-                    row.distance = 12742 * Math.asin(Math.min(1, Math.sqrt(a)));
+                    row.distance = distanceKm(coords, Number(row.dataset.lat), Number(row.dataset.lng));
                     row.querySelector('small').textContent = row.distance.toFixed(1) + ' km';
                 }
-                rows.sort((a, b) => a.distance - b.distance).forEach((row) => list.append(row));
+                rows.sort((a, b) => a.distance - b.distance).forEach((row) => list.append(row.closest('[data-place-row]') || row));
                 status.textContent = 'Closest first · straight-line distance';
             },
-            fallback,
+            ({ code }) => fallback(code === 1 ? 'Permission denied.' : code === 3 ? 'Location timed out.' : 'Location unavailable.'),
             { timeout: 8000 },
         );
     };
@@ -78,120 +122,83 @@ if (nearby) {
 const mapElement = document.querySelector('#map');
 if (mapElement) {
     const message = document.querySelector('#map-status');
-    const fail = () =>
-        (message.textContent = 'Map unavailable. Use the written meeting instructions.');
+    const fields = mapElement.hasAttribute('data-editable') ? mapElement.closest('form').elements : null;
+    const fail = () => {
+        message.textContent = fields
+            ? 'Map unavailable. You can still enter and save coordinates.'
+            : 'Map unavailable. Use the written meeting instructions.';
+    };
     import('maplibre-gl')
-        .then(({ Map, NavigationControl, Marker, setWorkerUrl }) => {
+        .then(({ Map, NavigationControl, Marker, Popup, setWorkerUrl }) => {
             setWorkerUrl(mapWorker);
-            const center = [Number(mapElement.dataset.lng), Number(mapElement.dataset.lat)];
-            const map = new Map({
-                container: mapElement,
-                style: 'https://tiles.openfreemap.org/styles/liberty',
-                center,
-                zoom: 15,
-            });
-            map.on('error', fail);
-            map.on('load', () => (message.textContent = ''));
-            map.addControl(new NavigationControl());
-            new Marker({ color: '#125641' }).setLngLat(center).addTo(map);
-            for (const row of document.querySelectorAll('#places [data-lat]')) {
-                const link = document.createElement('a');
-                link.href = row.href;
-                link.setAttribute('aria-label', row.textContent);
-                link.className = 'near-pin';
-                new Marker({ element: link })
-                    .setLngLat([Number(row.dataset.lng), Number(row.dataset.lat)])
-                    .addTo(map);
+            let map, marker, popup, failed = false;
+
+            function initialize(center) {
+                map = new Map({
+                    container: mapElement,
+                    style: 'https://tiles.openfreemap.org/styles/liberty',
+                    center,
+                    zoom: 15,
+                    scrollZoom: false,
+                });
+                map.on('error', () => {
+                    failed = true;
+                    fail();
+                });
+                map.on('load', () => {
+                    if (!failed && marker.getElement().isConnected) message.textContent = '';
+                });
+                map.addControl(new NavigationControl({ showCompass: false }));
+                popup = new Popup({ offset: 32, maxWidth: '220px', focusAfterOpen: false });
+                marker = new Marker({ color: '#125641', draggable: !!fields }).setPopup(popup);
+                if (fields) {
+                    marker.on('dragend', () => {
+                        const point = marker.getLngLat().wrap();
+                        fields.latitude.value = point.lat.toFixed(7);
+                        fields.longitude.value = point.lng.toFixed(7);
+                        update();
+                    });
+                }
+                for (const row of document.querySelectorAll('#places [data-lat]')) {
+                    const link = document.createElement('a');
+                    link.href = row.href;
+                    link.setAttribute('aria-label', row.textContent);
+                    link.className = 'near-pin';
+                    new Marker({ element: link })
+                        .setLngLat(mapPoint(Number(row.dataset.lat), Number(row.dataset.lng)))
+                        .addTo(map);
+                }
             }
+
+            function update() {
+                const lat = fields ? fields.latitude.valueAsNumber : Number(mapElement.dataset.lat);
+                const lng = fields ? fields.longitude.valueAsNumber : Number(mapElement.dataset.lng);
+                const center = mapPoint(lat, lng);
+                if (!center) {
+                    marker?.remove();
+                    message.textContent = 'Enter valid latitude and longitude to preview the pin.';
+                    return;
+                }
+                try {
+                    if (!map) initialize(center);
+                    const name = fields ? fields.namedItem('name').value : mapElement.dataset.name;
+                    const address = fields ? fields.address.value : mapElement.dataset.address;
+                    const label = [name || 'Meeting point', address].filter(Boolean).join(' · ');
+                    popup.setText(label);
+                    marker.setLngLat(center);
+                    if (!marker.getElement().isConnected) marker.addTo(map);
+                    marker.getElement().setAttribute('aria-label', label);
+                    map.setCenter(center);
+                    if (!failed) message.textContent = '';
+                } catch {
+                    fail();
+                }
+            }
+            if (fields) {
+                for (const name of ['name', 'address', 'latitude', 'longitude'])
+                    fields.namedItem(name).addEventListener('input', update);
+            }
+            update();
         })
         .catch(fail);
-}
-const weather = document.querySelector('#weather');
-if (weather) {
-    const output = weather.querySelector('[role=status]');
-    let controller;
-    weather.onsubmit = async (event) => {
-        event?.preventDefault();
-        controller?.abort();
-        controller = new AbortController();
-        const url = new URL(weather.action);
-        url.searchParams.set('date', weather.elements.date.value);
-        output.textContent = 'Checking the forecast…';
-        try {
-            const r = await fetch(url, {
-                headers: { Accept: 'application/json' },
-                signal: controller.signal,
-            });
-            if (!r.ok) throw Error();
-            const data = await r.json();
-            const current = data.current,
-                day = data.forecast;
-            output.textContent = '';
-            const line = (text) => {
-                const p = document.createElement('p');
-                p.textContent = text;
-                output.append(p);
-            };
-            const code = Number(current.weather_code);
-            const conditions =
-                code === 0
-                    ? 'Clear'
-                    : code < 4
-                      ? 'Cloudy'
-                      : code < 50
-                        ? 'Fog'
-                        : code < 60
-                          ? 'Drizzle'
-                          : code < 70
-                            ? 'Rain'
-                            : code < 80
-                              ? 'Snow'
-                              : code < 90
-                                ? 'Showers'
-                                : 'Storm';
-            line(
-                'Current · ' +
-                    current.time.replace('T', ' ') +
-                    ' NPT' +
-                    (data.cached ? ' · cached' : ''),
-            );
-            line(
-                current.temperature_2m +
-                    ' °C · ' +
-                    conditions +
-                    ' · Humidity ' +
-                    current.relative_humidity_2m +
-                    '%',
-            );
-            line('Cloud ' + current.cloud_cover + '% · Wind ' + current.wind_speed_10m + ' km/h');
-            if (!day)
-                return line(
-                    'Forecast available through ' +
-                        data.through +
-                        '. Check again within a week of the shoot.',
-                );
-            line(
-                'Forecast for ' +
-                    data.date +
-                    ' · ' +
-                    day.temperature_2m_min +
-                    '–' +
-                    day.temperature_2m_max +
-                    ' °C',
-            );
-            line(
-                'Sunrise ' +
-                    day.sunrise +
-                    ' · Sunset ' +
-                    day.sunset +
-                    ' · Rain ' +
-                    day.precipitation_probability_max +
-                    '%',
-            );
-        } catch (e) {
-            if (e.name !== 'AbortError')
-                output.textContent = 'Forecast unavailable. Check again closer to your shoot.';
-        }
-    };
-    weather.onsubmit();
 }

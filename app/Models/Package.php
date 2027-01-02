@@ -21,7 +21,14 @@ class Package extends Model
 
     public function coverUrl(): string
     {
-        return $this->photos->first()?->url() ?? asset('images/tours.webp');
+        $cover = $this->photos->first();
+
+        // The original demo catalogue uses the same shot for two different squares.
+        if ($this->slug === 'patan-courtyards' && $cover?->path === 'images/heritage.webp') {
+            return asset('images/framewalk/patan.webp');
+        }
+
+        return $cover?->url() ?? asset('images/tours.webp');
     }
 
     public function length(): string

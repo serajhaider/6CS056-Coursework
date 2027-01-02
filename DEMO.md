@@ -4,21 +4,21 @@
 
 The original Laravel and MySQL setup, design pack and existing Git history were supplied by the student. The FrameWalk implementation, tests and guides were produced with Codex assistance. The checks below were run by the assistant on 31 December 2026. They do not establish that the student performed a check or that the college approved assistance. Confirm permitted use and disclose assistance as required. Practise the tasks and explain the code in your own words.
 
-The MySQL suite passed 36 tests with 305 assertions, including the original two skeleton tests. The fast in-memory run passed 35 and skipped the MySQL race. Pint, route listing, the Vite build and a clean production dependency install passed locally. The app defines 48 web routes. Vite warns about MapLibre bundle size. The live Figma links were unavailable during development. The 23-page reference and 77-frame index guided the reusable screens. Mobile and desktop layouts are adaptations.
+The verified MySQL suite passed 55 tests with 549 assertions. Three JavaScript tests covered coordinate order, invalid coordinates and distances. Pint and the Vite production build passed. Laravel lists 47 application routes. Vite warns about MapLibre bundle size. The supplied 23-page design document and 77-frame index guided the layouts. See the [integration report](API_INTEGRATION_REPORT.md) for test scope and remaining checks.
 
 | Requirement | Implementation | Demonstrate | Evidence, status and next step |
 |---|---|---|---|
 | 1. Laravel MVC | `routes/web.php`, `app/Http`, `resources/views/components` | Follow Explore to the result cards | Local pass, route list and DiscoveryTest. Explain the controller and view separately. |
 | 2. MySQL | `database/migrations`, `database/seeders`, `app/Models` | Compare a package and its location | Local pass, repeat seeding left 7 packages and 28 slots. Verify host MySQL and real meeting points. |
 | 3. CRUD | StudioController, StudioRecords, Reservations | Change a price, delete a spare category, request a time | Local pass, StudioTest, BookingTest and CalendarRaceTest. Repeat on the release. |
-| 4. Authentication | AuthController, EmailCodes, `app/Policies` | Sign in and try a studio URL as a customer | AuthTest and AccessTest passed with fakes. SMTP and Google live checks blocked by missing settings. |
-| 5. APIs | Places, PlaceController, `places.js` | Inspect the date-specific response and choose a landmark | Local live Open-Meteo and OpenFreeMap passed. PlaceTest passed. Live Geoapify awaits a key. Retest on host. |
+| 4. Authentication | AuthController, EmailCodes, `app/Policies` | Sign in and try a studio URL as a customer | AuthTest and AccessTest passed with fakes. Private settings were detected. Google and mail delivery were simulated during automated testing. |
+| 5. APIs | Places, PlaceController, `places.js` | Search for a Nepal landmark, verify coordinates and open the package map | OpenFreeMap rendered live. Geoapify HTTP fakes passed. A private key is needed for live search. |
 | 6. Fetch | `discovery.js`, `booking.js`, AccountController | Filter, page, save and change date | Local Chromium passed including history and no matches. Repeat under real host path. |
 | 7. Responsive design | `app.css` and Blade | Compare Home, Explore, sign-in, studio | Local Chromium checked 360, 390, 430, 768, 1024 and 1440 px. Check real devices, keyboard and zoom. |
-| 8. Browser APIs | `camera.js`, `places.js`, `discovery.js` | Capture and confirm, find nearby places, switch layout | Simulated video upload, denial, timeout and disabled storage passed. Physical hardware untested. |
-| 9. GitHub | Local develop commits, lockfiles and `.gitignore` | Show genuine history and issues | Partial. Publishing and remote issue creation await approval. See drafts below. |
+| 8. Browser APIs | `camera.js`, `places.js`, `discovery.js` | Capture and confirm, find nearby places, switch layout | Simulated capture, retake, denial and location timeout passed. Server-side image handling has separate tests. Physical hardware untested. |
+| 9. GitHub | Local develop commits, lockfiles and `.gitignore` | Show genuine history and issues | Read-only check found 10 labels, zero issues and zero milestones. See drafts below. |
 | 10. Reliability | Form Requests, policies, Portfolio, errors and tests | Reject a bad image and another user's booking | Local checks passed. Recheck production logs, access and TLS. |
-| 11. College deployment | `DEPLOYMENT.md` and Vite relative assets | Open the deployed URL | Deployment pending. Simulated path and clean archive passed. Authorise and verify the actual release. |
+| 11. College deployment | `DEPLOYMENT.md` and Vite relative assets | Open the deployed URL | Deployment pending. Simulated path passed. Verify the final archive and host. Authorise and verify the actual release. |
 
 Extra features are group walks and moderated reviews. `ExtensionTest` covers capacity, withdrawal, calendar release, completion, edit ownership and moderation. No public reviews are seeded.
 
@@ -40,9 +40,9 @@ Register, enter an incorrect code and then the correct one from your own inbox. 
 
 ### M3 — discovery and browser features
 
-Use browser Network tools. Search Kathmandu, filter Famous destinations and choose Lowest price. Boudha Morning appears before Kathmandu Heritage Walk. The search script cancels obsolete Fetch requests. The backend validates filters and returns JSON with HTML rendered by Blade. Show the empty state with a budget of 3000. Save a shoot and reload. Open a map, choose a forecast date, inspect the time and daily values, try a later date, then deny location access and search manually. Show the studio camera preview and standard file picker.
+Use browser Network tools. Search Kathmandu, filter Famous destinations and choose Lowest price. Boudha Morning appears before Kathmandu Heritage Walk. The search script cancels obsolete Fetch requests. The backend validates filters and returns JSON with HTML rendered by Blade. Show the empty state with a budget of 3000. Save a shoot and reload. Open the location page, activate the pin, compare it with the written instructions, then deny location access and search manually. In Studio → Locations, search for a Nepal landmark, review the address and adjust the pin. A blank key means you can demonstrate manual entry and the automated test only. Show the studio camera preview and standard file picker.
 
-5. **Why does a weather failure leave booking usable?** The meeting point is read from MySQL. Weather is fetched separately and the booking service does not depend on that provider.
+5. **Why can a customer still book during a map outage?** Studio saves approved coordinates and instructions in MySQL. Booking reads these values independently of geocoding and tile delivery. A booking keeps its own copy when the studio later edits the place.
 6. **Where are visitor coordinates stored?** The browser calculates distances in memory. Only layout preference uses localStorage. Saved items are database relationships.
 
 ### M4 — booking and extensions
@@ -54,7 +54,7 @@ Choose a future date, omit the time, correct the error and add a note. Review, e
 
 ### M5 — release and evidence
 
-Show the tested revision, real issue links and the deployed site once authorised. Visit a location under the assigned prefix. Laravel generates the forecast URL. The provider response is matched against the requested Nepal date and the browser displays the relevant row. Repeat on the actual production host.
+Show the tested revision, real issue links and the deployed site once authorised. Visit a location under the assigned prefix. Show how Laravel generates a prefixed geocode URL, how Fetch uses it and how the MapLibre worker loads from the built assets. Repeat on the actual production host.
 
 9. **How are keys kept private?** Laravel reads private configuration on the server. Geoapify is called there and only selected fields reach the browser. Private files and uploaded originals stay outside the public web root.
 10. **What proves deployment?** A reachable college URL, the matching release commit and actual browser checks. A local screenshot or simulated path alone cannot establish this.

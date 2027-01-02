@@ -4,9 +4,11 @@
 <form class="stack" enctype="multipart/form-data" method="post" action="{{ $row->exists?route('records.update',[$section,$row]):route('records.store',$section) }}">@csrf
 @if($row->exists)@method('put')@endif
 @if($section==='locations')
-<section class="notice stack" id="lookup" data-url="{{ url('studio/geocode') }}">
-<label>Find a Nepal landmark<input type="search" autocomplete="off"></label>
-<button type="button">Look up coordinates</button><div role="status"></div>
+<section class="notice stack" id="lookup" data-url="{{ route('geocode') }}">
+<label>Find a Nepal landmark<input type="search" maxlength="120" placeholder="Enter at least 3 characters" autocomplete="off" aria-controls="suggestions" aria-describedby="lookup-status"></label>
+<button type="button" class="pill">Search Nepal</button>
+<div role="status" id="lookup-status"></div>
+<div class="stack" id="suggestions"></div>
 <small>Powered by <a href="https://www.geoapify.com/">Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Confirm or correct the details below.</small></section>
 @endif
 @if(in_array($section,['categories','locations']))<x-field name="name" label="Name" :value="$row->name" required/>@endif
@@ -14,7 +16,10 @@
 <x-field name="city" label="City" :value="$row->city" required/>
 <x-field name="address" label="Address" :value="$row->address" required/>
 <x-field name="instructions" label="Meeting instructions" type="textarea" :value="$row->instructions" required/>
-@foreach(['latitude','longitude'] as $key)<x-field :name="$key" :label="ucfirst($key)" :value="$row->$key" type="number" step="any" required/>@endforeach
+@foreach(['latitude'=>90,'longitude'=>180] as $key=>$limit)
+<x-field :name="$key" :label="ucfirst($key)" :value="$row->$key" type="number" step="any" :min="-$limit" :max="$limit" required/>
+@endforeach
+<x-location-map :place="$row" editable />
 <input type="hidden" name="place_id" value="{{ old('place_id',$row->place_id) }}">
 @endif
 @if(in_array($section,['packages','walks']))

@@ -1,7 +1,7 @@
 @props(['p'])
 @if(!auth()->user()?->isStudio())
 @auth
-@php($saved=in_array($p->id,auth()->user()->favourites->modelKeys()))
+@php($saved=auth()->user()->favourites->contains($p))
 <form method="post" data-save action="{{ url('saved/shoots/'.$p->id) }}">@csrf
 <button class="circle heart" aria-label="Save {{ $p->title }}" aria-pressed="{{ $saved?'true':'false' }}"><x-icon name="saved"/></button>
 </form>
